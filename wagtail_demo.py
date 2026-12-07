@@ -37,9 +37,9 @@ application = get_wsgi_application()
 
 from django.core.management import call_command
 from django.db import connection
-from django.http import HttpResponse
+from django.http import Http404, HttpResponse
 from django.test.utils import CaptureQueriesContext
-from django.urls import path, re_path
+from django.urls import path
 from wagtail.admin.rich_text.converters.contentstate import ContentstateConverter
 from wagtail.admin.rich_text.converters.markdown_db import MarkdownConverter
 from wagtail.models import Page, Site
@@ -112,14 +112,17 @@ Both measurements hold the site-root lookup constant.</p>
 
 
 def sample_page(request, slug):
+    if slug not in {"about/", "news/", "contact/", "help/"}:
+        raise Http404
+    title = slug.rstrip("/").title()
     return HttpResponse(
-        f'<!doctype html><title>{slug.title()}</title><h1>{slug.title()}</h1>'
+        f'<!doctype html><title>{title}</title><h1>{title}</h1>'
         '<p>Sample page for the Wagtail link demo.</p><a href="/">Back to the demo</a>'
     )
 
 
 urlpatterns = [
     path("", demo),
-    re_path(r"^(about|news|contact|help)/$", sample_page, name="wagtail_serve"),
+    path("<path:slug>", sample_page, name="wagtail_serve"),
 ]
 results = run_converters()
